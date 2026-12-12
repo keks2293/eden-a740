@@ -85,8 +85,16 @@ echo "arm=$arm icd=$icd"
 echo "library=$lib sha256=$(sha256sum "$lib" | cut -d' ' -f1)"
 echo "game=$game seconds=$secs"
 
-pkill -f "mount_Eden.*bin/eden" 2>/dev/null || true
-sleep 1
+pkill -x eden 2>/dev/null || true
+sleep 2
+if pgrep -x eden >/dev/null; then
+    # A second copy of the emulator renders its own frames and would share the GPU with this
+    # run, so the window below would measure both.
+    echo "another Eden is still running; killing it" >&2
+    pkill -9 -x eden 2>/dev/null || true
+    sleep 2
+fi
+pgrep -x eden >/dev/null && { echo "Eden will not die; stop it by hand" >&2; exit 1; }
 
 env -u VK_DRIVER_FILES -u VK_ICD_FILENAMES -u TU_DEBUG -u TU_AUTOTUNE_FLAGS \
     VK_DRIVER_FILES="$icd" \
@@ -94,7 +102,7 @@ env -u VK_DRIVER_FILES -u VK_ICD_FILENAMES -u TU_DEBUG -u TU_AUTOTUNE_FLAGS \
     nohup "$appimage" -g "$game" > "$outdir/run.log" 2>&1 &
 
 sleep $((secs + 8))
-pkill -f "mount_Eden.*bin/eden" 2>/dev/null || true
+pkill -x eden 2>/dev/null || true
 sleep 2
 
 csv="$(ls -t "$outdir"/*.csv 2>/dev/null | head -1)"
