@@ -99,14 +99,23 @@ env -u VK_DRIVER_FILES -u VK_ICD_FILENAMES -u TU_DEBUG -u TU_AUTOTUNE_FLAGS \
     setsid "$appimage" -g "$game" > "$outdir/run.log" 2>&1 &
 launched=$!
 
-sleep $((secs + 8))
-# Only the copy this run started.
-kill "$launched" 2>/dev/null || true
-sleep 2
-kill -9 "$launched" 2>/dev/null || true
-sleep 1
+# The AppImage's AppRun is not the process that renders: it execs into the emulator, or starts
+# it as a child, so $! is not always the PID to stop.  Nothing else was running (checked
+# above), so the emulators alive now are this run's.
+sleep 3
+eden_pids="$(pgrep -x eden | tr '\n' ' ')"
+[[ -n "$eden_pids" ]] || { echo "Eden did not start" >&2; exit 1; }
 
-csv="$(ls -t "$outdir"/*.csv 2>/dev/null | head -1)"
+# MangoHud finalises its CSV when log_duration expires, so the window has to outlive it.
+sleep $((secs + 15))
+for p in $eden_pids; do kill "$p" 2>/dev/null || true; done
+kill "$launched" 2>/dev/null || true
+sleep 5
+for p in $eden_pids; do kill -9 "$p" 2>/dev/null || true; done
+kill -9 "$launched" 2>/dev/null || true
+sleep 2
+
+csv="$({ ls -t "$outdir"/*.csv 2>/dev/null | head -1; } || true)"
 echo "=== Eden's own report ==="
 grep -E "Report: (Driver|Device)" ~/.local/share/eden/log/eden_log.txt | tail -2 || true
 echo "=== launch timeline (seconds since process start) ==="

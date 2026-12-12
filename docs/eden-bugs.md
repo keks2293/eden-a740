@@ -109,6 +109,16 @@ measurable instead of felt:
 24.881 Report: Driver: turnip Mesa driver ...
 ```
 
+Moved to `~/Games` on the eMMC and added as a game directory, the same launch:
+
+```
+ 0.004  Init: Eden Version ...
+ 3.983  Load: Loading SUPER MARIO ODYSSEY (0100000000010000) ...
+ 4.432  Report: Driver: turnip Mesa driver 26.2.6
+```
+
+24.7 s of card reading became 4.0 s, and the ROM now stays in the page cache between launches.
+
 ## Measured
 
 Same machine, same game, same save state, one variance-only caveat: the screen is whatever the
