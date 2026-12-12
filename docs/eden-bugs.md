@@ -35,6 +35,20 @@ gives about 2 fps where the GPU gives about 30.
 The emulator treats the CPU rasteriser as a normal Vulkan device, keeps it first in the list, and
 has no gate ("software rendering, expect 1-2 fps") and no warning.
 
+The same run also explains "the game takes forever to launch".  With llvmpipe the first launch sat
+173 s before even creating the renderer (`LoadDiskResources: Total Pipeline Count: 0`, i.e. nothing
+cached, every pipeline compiled on the CPU), while a turnip launch on this machine is ready at
+4.3 s and loads 241 pipelines from the disk cache at 4.5 s:
+
+```
+[   4.308197] Report: Driver: turnip ...
+[   4.493802] LoadDiskResources: Total Pipeline Count: 241
+[   5.654853] SerializeVulkanPipelineCache: ... vulkan_pipelines.bin
+```
+
+So both symptoms of this one bug - 2 fps in game and minutes of launch - are the CPU rasteriser
+compiling and drawing everything.  Nothing here is about the driver.
+
 **E2. Two identical device names, no version.**
 The AppImage ships its own turnip, and Eden also sees the packaged one, so the list contains
 `Turnip Adreno (TM) 740` twice - Mesa 26.3.1 and Mesa 26.2.6 - plus `llvmpipe`.  The picker gives

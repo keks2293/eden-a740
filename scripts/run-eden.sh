@@ -85,25 +85,26 @@ echo "arm=$arm icd=$icd"
 echo "library=$lib sha256=$(sha256sum "$lib" | cut -d' ' -f1)"
 echo "game=$game seconds=$secs"
 
-pkill -x eden 2>/dev/null || true
-sleep 2
 if pgrep -x eden >/dev/null; then
-    # A second copy of the emulator renders its own frames and would share the GPU with this
-    # run, so the window below would measure both.
-    echo "another Eden is still running; killing it" >&2
-    pkill -9 -x eden 2>/dev/null || true
-    sleep 2
+    # Never kill an emulator this runner did not start: a launch from the desktop is the user's,
+    # and killing it looks exactly like "Eden closes when the game starts".  A second copy would
+    # also share the GPU and spoil the window, so the runner refuses instead.
+    echo "Eden is already running; close it (or wait) before measuring" >&2
+    exit 1
 fi
-pgrep -x eden >/dev/null && { echo "Eden will not die; stop it by hand" >&2; exit 1; }
 
 env -u VK_DRIVER_FILES -u VK_ICD_FILENAMES -u TU_DEBUG -u TU_AUTOTUNE_FLAGS \
     VK_DRIVER_FILES="$icd" \
     MANGOHUD=1 MANGOHUD_CONFIG="autostart_log,log_interval=1000,log_duration=$secs,output_folder=$outdir,ram,vram" \
-    nohup "$appimage" -g "$game" > "$outdir/run.log" 2>&1 &
+    setsid "$appimage" -g "$game" > "$outdir/run.log" 2>&1 &
+launched=$!
 
 sleep $((secs + 8))
-pkill -x eden 2>/dev/null || true
+# Only the copy this run started.
+kill "$launched" 2>/dev/null || true
 sleep 2
+kill -9 "$launched" 2>/dev/null || true
+sleep 1
 
 csv="$(ls -t "$outdir"/*.csv 2>/dev/null | head -1)"
 echo "=== Eden's own report ==="
