@@ -109,6 +109,9 @@ sleep 1
 csv="$(ls -t "$outdir"/*.csv 2>/dev/null | head -1)"
 echo "=== Eden's own report ==="
 grep -E "Report: (Driver|Device)" ~/.local/share/eden/log/eden_log.txt | tail -2 || true
+echo "=== launch timeline (seconds since process start) ==="
+grep -E "Init: Eden Version|Load: Loading |Report: Driver:" ~/.local/share/eden/log/eden_log.txt |
+    sed -E 's/^\[ *([0-9.]+)\].*: ([^:]+: )?/\1  /' | head -4 || true
 if grep -q "llvmpipe" <<<"$(grep -E "Report: Device:" ~/.local/share/eden/log/eden_log.txt | tail -1)"; then
     echo "WARNING: llvmpipe again - the runner selected the CPU rasteriser, numbers are not GPU"
 fi

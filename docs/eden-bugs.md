@@ -80,6 +80,35 @@ scripts/run-eden.sh bundled 60    # the turnip inside the AppImage, Mesa 26.3.1
 scripts/run-eden.sh patched 60    # the newest out/p<level>/freedreno_icd.hostout.json
 ```
 
+## Where the launch time goes (limits, not bugs)
+
+Three separate ceilings, measured on this machine on 2026-12-12:
+
+| path | measured | how |
+| --- | --- | --- |
+| game ROM, `sdg2` exFAT over USB, `Slim` | 35.7 MB/s | `dd if=<nsp> of=/dev/null bs=4M iflag=direct` |
+| internal `/var`, btrfs on eMMC `mmcblk0p3` | 367 MB/s read, 194 MB/s write | `dd ... oflag=direct` / `iflag=direct` |
+| RAM | 7.31 GiB, swap is zram0 7.66 GiB with 4.0 GiB used during a run | `free -h`, `/proc/swaps` |
+
+The NSP is 5.23 GB, so a launch that reads it from the card spends about 147 s in read alone, and
+the page cache cannot keep it: a running Eden (3.0 GiB RSS) plus the desktop leaves 0.8 GiB free,
+so the next launch reads the card again.  Eden's own log from a warm-cache run still needed 24.7 s
+to reach `Load: Loading SUPER MARIO ODYSSEY ...`.
+
+So the fix for launch time is not a driver change: keep the ROM on the internal eMMC and point
+Eden's game list at it.  The zram number is the other half - the machine swaps 4 GiB during play,
+which also costs frames; that is a 7.31 GiB limit, not a turnip one.
+
+`scripts/run-eden.sh` prints this timeline for every run, so the effect of moving a ROM is
+measurable instead of felt:
+
+```
+=== launch timeline (seconds since process start) ===
+0.000  Eden Version: Eden Development Build | master-a5ddb07dd1-master
+24.737 Load: Loading SUPER MARIO ODYSSEY (0100000000010000) ...
+24.881 Report: Driver: turnip Mesa driver ...
+```
+
 ## Measured
 
 Same machine, same game, same save state, one variance-only caveat: the screen is whatever the
